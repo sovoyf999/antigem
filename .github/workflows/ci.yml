@@ -169,6 +169,17 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug -Pabi=arm64 --no-daemon
 
+      # The debug APK of every full-lane run, so a phone can install the build CI verified
+      # instead of compiling it again. Debug-signed by Gradle; the release key never leaves
+      # this job.
+      - name: Upload debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: AntiGem-debug-arm64-${{ github.run_number }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Remove the signing key
         if: always()
         run: rm -f app/release.jks

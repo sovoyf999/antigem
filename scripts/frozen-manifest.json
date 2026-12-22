@@ -14,7 +14,7 @@
         "tests/test_pr_governance.py": "808d7cd4b207ecb14787d2307af2c8d99ce2c56877f324b057c35293c59dc511",
         "tests/test_repo_invariants.py": "36b2d9ac90bc82eda7e87f753c12a33f54f49a4d4b7126ac7b5ad1e9504338a5",
         "tests/test_check_anti_tamper.py": "77392171de4519c8778110965d6b595b71ecb54f8ff8fab6dcca8beccc49a2e2",
-        ".github/workflows/ci.yml": "ca14cea1fa83241620a2fc9cdfd6495d966835d61273cd66fcbbd85d8492baae",
+        ".github/workflows/ci.yml": "08a2dbe2bb9f9216210cca7cfb3ccb6aa8219c4e5f61878d2420adc02a11bb82",
         ".github/PULL_REQUEST_TEMPLATE.md": "1cbe22b3d3c30f52f82e18041ceac600ce76b9e2d159516fa29d102e7be884e9",
         ".github/CODEOWNERS": "2ce61c54d4f4410a5e7294a0c0811a8f0e9dd0182dca8a1733a1befc20819a06",
         ".github/tavern-experts.md": "84f93a356ae117798a324f17888087ead291ad3f7ef625fa93ad9ae3471bd832",
