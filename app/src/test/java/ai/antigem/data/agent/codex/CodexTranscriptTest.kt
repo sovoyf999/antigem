@@ -14,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Test
 
 /**
@@ -22,8 +23,16 @@ import org.junit.Test
  */
 class CodexTranscriptTest {
 
-    private fun resource(name: String): String =
-        javaClass.classLoader!!.getResource("codex/$name")!!.readText()
+    /**
+     * These fixtures are recordings of live codex-cli 0.167 traffic, kept out of the repository
+     * (they contain a real account's ids and model names). Without them there is nothing to
+     * replay: report that clearly instead of throwing an NPE from getResource(...)!!.
+     */
+    private fun resource(name: String): String {
+        val url = javaClass.classLoader?.getResource("codex/$name")
+        Assume.assumeTrue("Codex fixture codex/$name is not in this checkout", url != null)
+        return url!!.readText()
+    }
 
     private fun replay(t: CodexTranscript, file: String, skipLast: Int = 0) {
         val lines = resource(file).lines().filter { it.isNotBlank() }
