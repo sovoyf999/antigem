@@ -37,6 +37,7 @@ import (
 	"gemini-server/pkg/memory"
 	"gemini-server/pkg/nativehost"
 	"gemini-server/pkg/opencode"
+	"gemini-server/pkg/pi"
 	"gemini-server/pkg/plugins"
 	"gemini-server/pkg/relocate"
 	"gemini-server/pkg/runlog"
@@ -73,6 +74,8 @@ Flags:
   --no-opencode             Disable OpenCode (no /api/opencode endpoints, never runs the opencode CLI)
   --no-codex                Disable Codex (no /api/codex endpoints, never runs the codex CLI)
   --no-dsh                  Disable DeepSeek Harness (no /api/dsh endpoints, never runs dsh)
+  --pi-bin <path>           Custom pi executable (default: pi on PATH)
+  --no-pi                   Disable Pi (no /api/pi endpoints, never runs pi)
   --no-agy-patch            Never patch the agy binary (desktop): the hub keeps the standard x-codeium-csrf-token header
   --no-telemetry            Block AGY hub Clearcut uploads through an authenticated loopback proxy
   --agy-data-dir <name>     agy history folder under ~/.gemini (default antigravity-cli; antigravity, antigravity-ide)
@@ -249,6 +252,8 @@ func run(options devicelink.Options, args []string) int {
 	var noCodex bool
 	var customDshBin string
 	var noDsh bool
+	var customPiBin string
+	var noPi bool
 	var noAgyPatch bool
 	var noTelemetry bool
 	var providerSocket string
@@ -331,6 +336,15 @@ func run(options devicelink.Options, args []string) int {
 			}
 		case arg == "--no-dsh":
 			noDsh = true
+		case strings.HasPrefix(arg, "--pi-bin="):
+			customPiBin = strings.TrimPrefix(arg, "--pi-bin=")
+		case arg == "--pi-bin":
+			if i+1 < len(args) {
+				customPiBin = args[i+1]
+				i++
+			}
+		case arg == "--no-pi":
+			noPi = true
 		case arg == "--no-agy-patch":
 			noAgyPatch = true
 		case arg == "--agy-data-dir":
@@ -517,7 +531,7 @@ func run(options devicelink.Options, args []string) int {
 	if runLogFile != nil {
 		h.RunLogPath = runLogFile.Path
 	}
-	for name, off := range map[string]bool{"antigravity": skipHub, "claude": noClaude, "opencode": noOpenCode, "codex": noCodex, "dsh": noDsh} {
+	for name, off := range map[string]bool{"antigravity": skipHub, "claude": noClaude, "opencode": noOpenCode, "codex": noCodex, "dsh": noDsh, "pi": noPi} {
 		if off {
 			h.AgentsOff = append(h.AgentsOff, name)
 		}
@@ -575,6 +589,19 @@ func run(options devicelink.Options, args []string) int {
 	} else {
 		dshMgr = dsh.NewManager(cfg.HomeDir, cfg.WorkspaceDir, customDshBin)
 		mux.Handle("/api/dsh/", dshMgr)
+	}
+
+	// Pi: one `pi --mode rpc` child (JSONL on stdio, no port) for every Pi chat; off with --no-pi
+	var piMgr *pi.Manager
+	if noPi {
+		mux.HandleFunc("/api/pi/", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"success":false,"disabled":true,"error":"Pi is turned off in the app"}`))
+		})
+	} else {
+		piMgr = pi.NewManager(cfg.HomeDir, cfg.WorkspaceDir, customPiBin)
+		mux.Handle("/api/pi/", piMgr)
 	}
 
 	// What every Claude / OpenCode / Codex / DeepSeek Harness chat waits for and how its turns end, sent to the app over /ws as it
