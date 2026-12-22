@@ -851,6 +851,7 @@ object JarvisMcp {
         "opencode" -> AgentKind.OPENCODE
         "codex" -> AgentKind.CODEX
         "dsh", "deepseek", "deepseek harness" -> AgentKind.DSH
+        "pi" -> AgentKind.PI
         // (never the on-device chat: it can't run tasks)
         else -> vm.newChatAgent.value.takeIf { it in vm.enabledAgents.value && it != AgentKind.LOCAL }
             ?: vm.enabledAgents.value.firstOrNull { it != AgentKind.LOCAL } ?: AgentKind.CLAUDE
@@ -876,7 +877,7 @@ object JarvisMcp {
         return if (owner != caller) "That chat is a task of ${JarvisManagers.nameOf(owner)}: only that Jarvis chat directs it." else null
     }
 
-    private fun agentName(agent: AgentKind) = when (agent) { AgentKind.CLAUDE -> "Claude Code"; AgentKind.OPENCODE -> "OpenCode"; AgentKind.CODEX -> "Codex"; AgentKind.AGY -> "Antigravity"; AgentKind.LOCAL -> "On-device"; AgentKind.DSH -> "DeepSeek Harness" }
+    private fun agentName(agent: AgentKind) = when (agent) { AgentKind.CLAUDE -> "Claude Code"; AgentKind.OPENCODE -> "OpenCode"; AgentKind.CODEX -> "Codex"; AgentKind.AGY -> "Antigravity"; AgentKind.LOCAL -> "On-device"; AgentKind.DSH -> "DeepSeek Harness"; AgentKind.PI -> "Pi" }
 
     /** Hidden in front of every task's goal: how a sub-agent of Jarvis works and reports, and its team's role. */
     private fun subAgentBrief(team: JarvisManagers.Team?): String = buildString {
@@ -1372,6 +1373,7 @@ object JarvisMcp {
                 AgentKind.CLAUDE -> vm.claudeBackend.setEffort(level)
                 AgentKind.CODEX -> vm.codexBackend.selectEffort(level)
                 AgentKind.DSH -> vm.dshBackend.selectEffort(level)
+                AgentKind.PI -> vm.piBackend.selectThinking(level)
                 else -> {}
             }
         }
@@ -1410,6 +1412,7 @@ object JarvisMcp {
         AgentKind.CODEX -> vm.codexBackend.availableModels.value
         AgentKind.LOCAL -> vm.localBackend.availableModels.value
         AgentKind.DSH -> vm.dshBackend.availableModels.value
+        AgentKind.PI -> vm.piBackend.availableModels.value
         AgentKind.AGY -> vm.agyBackend.enabledModels.value
     }
 

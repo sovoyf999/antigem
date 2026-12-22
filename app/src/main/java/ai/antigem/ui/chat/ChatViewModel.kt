@@ -481,6 +481,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 codexBackend.detach()
                 localBackend.detach()
                 dshBackend.detach()
+                piBackend.detach()
                 claudeBackend.startNewChat(draft)
             }
             AgentKind.OPENCODE -> {
@@ -523,6 +524,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 dshBackend.detach()
                 agyBackend.startNewChat(draft)
             }
+            AgentKind.PI -> {
+                agyBackend.detach()
+                claudeBackend.detach()
+                openCodeBackend.detach()
+                codexBackend.detach()
+                localBackend.detach()
+                dshBackend.detach()
+                piBackend.startNewChat(draft)
+            }
         }
         store.newChatDraftId.value = if (useSharedDraft) currentConversation.value?.id else null
     }
@@ -539,6 +549,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 codexBackend.detach()
                 localBackend.detach()
                 dshBackend.detach()
+                piBackend.detach()
                 claudeBackend.selectConversation(id)
             }
             AgentKind.OPENCODE -> {
@@ -580,6 +591,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 localBackend.detach()
                 dshBackend.detach()
                 agyBackend.selectConversation(id)
+            }
+            AgentKind.PI -> {
+                agyBackend.detach()
+                claudeBackend.detach()
+                openCodeBackend.detach()
+                codexBackend.detach()
+                localBackend.detach()
+                dshBackend.detach()
+                piBackend.selectConversation(id)
             }
         }
     }
@@ -687,6 +707,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 AgentKind.CODEX -> codexBackend.conversations
                 AgentKind.LOCAL -> localBackend.conversations
                 AgentKind.DSH -> dshBackend.conversations
+                AgentKind.PI -> piBackend.conversations
             }
             withTimeoutOrNull(if (agent == AgentKind.AGY) 20_000L else 8_000L) { list.first { it.isNotEmpty() } }
             if (currentConversation.value?.id != id) selectConversation(id, agent)
@@ -782,6 +803,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.CODEX -> codexBackend.deleteConversation(id)
             AgentKind.LOCAL -> localBackend.deleteConversation(id)
             AgentKind.DSH -> dshBackend.deleteConversation(id)
+            AgentKind.PI -> piBackend.deleteConversation(id)
             AgentKind.AGY -> agyBackend.deleteConversation(id)
         }
         // files the app copied for this chat go with it (never the user's own files picked in Files)
@@ -1303,7 +1325,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.OPENCODE -> openCodeBackend.memoryPages(c.id, tailOnly, consume)
             AgentKind.CODEX -> codexBackend.memoryPages(c.id, tailOnly, consume)
             AgentKind.DSH -> dshBackend.memoryPages(c.id, tailOnly, consume)
-            AgentKind.AGY, AgentKind.LOCAL -> Unit
+            AgentKind.AGY, AgentKind.LOCAL, AgentKind.PI -> Unit
         }
     }
 
@@ -1329,6 +1351,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.CODEX -> codexBackend.renameConversation(id, title)
             AgentKind.LOCAL -> localBackend.renameConversation(id, title)
             AgentKind.DSH -> dshBackend.renameConversation(id, title)
+            AgentKind.PI -> Unit // Pi keeps its own session names; the app's title is the one shown
             AgentKind.AGY -> agyBackend.renameConversation(id, title)
         }
     }
@@ -1341,6 +1364,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.CODEX -> codexBackend.setArchived(id, archived)
             AgentKind.LOCAL -> localBackend.setArchived(id, archived)
             AgentKind.DSH -> dshBackend.setArchived(id, archived)
+            AgentKind.PI -> Unit // Pi has no archive flag; the app's copy stays
             AgentKind.AGY -> agyBackend.setArchived(id, archived)
         }
     }
@@ -1615,6 +1639,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         AgentKind.CODEX -> codexBackend
         AgentKind.LOCAL -> localBackend
         AgentKind.DSH -> dshBackend
+        AgentKind.PI -> piBackend
         else -> agyBackend
     }
 
@@ -2433,6 +2458,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ) == ai.antigem.data.agent.codex.CodexState.READY
             AgentKind.OPENCODE -> openCodeBackend.state.value == ai.antigem.data.agent.opencode.OpenCodeState.READY
             AgentKind.DSH -> dshBackend.state.value == ai.antigem.data.agent.dsh.DshState.READY
+            AgentKind.PI -> piBackend.status.value?.running == true
             AgentKind.LOCAL -> localBackend.state.value == ai.antigem.data.agent.local.LocalState.READY &&
                 (!localBackend.engineBusy.value || turn != null)
         }
@@ -2444,7 +2470,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             AgentKind.CODEX -> codexBackend.pendingApprovals.value.isNotEmpty() || codexBackend.queuedMessages.value.isNotEmpty()
             AgentKind.OPENCODE -> openCodeBackend.pendingPermissions.value.isNotEmpty()
             AgentKind.DSH -> dshBackend.pendingApprovals.value.isNotEmpty() || dshBackend.queuedMessages.value.isNotEmpty()
-            AgentKind.LOCAL -> false
+            AgentKind.LOCAL, AgentKind.PI -> false
         }
         val preparing = _contextSend.value?.key == queueKey(c.agent, c.id)
         val busy = waiting || backend.isStreaming.value || memoryWait != null || preparing || turn != null
@@ -2544,6 +2570,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     AgentKind.OPENCODE -> openCodeBackend.refreshSlashCommands()
                     AgentKind.LOCAL -> {}
                     AgentKind.DSH -> dshBackend.refreshSkills()
+                    AgentKind.PI -> Unit // Pi loads its skills from ~/.pi/agent/skills on each run
                 }
             }
         }
@@ -2634,6 +2661,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         AgentKind.OPENCODE -> loadOpenCodeMessages(chat.id)
         AgentKind.CODEX -> loadCodexMessages(chat.id)
         AgentKind.DSH -> loadDshMessages(chat.id)
+        AgentKind.PI -> piBackend.messages.value
         AgentKind.LOCAL -> loadLocalMessages(chat.id)
         AgentKind.AGY -> {
             val steps = agyHubClient.getCascadeTrajectorySteps(chat.id).getOrThrow()

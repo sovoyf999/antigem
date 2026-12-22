@@ -11607,6 +11607,7 @@
     "codex.providers.officialClientNote": "Sends codex_cli_rs as the client name (originator and User-Agent) instead of antigem. Turn on for relays that only accept official Codex clients.",
     "codex.providers.officialClientBadge": "official client",
     "common.deepseekHarness": "DeepSeek Harness",
+    "common.pi": "Pi",
     "common.teams": "Teams",
     "common.paused": "Paused",
     "agent.dshBridgeClient.deepseekHarnessDidNotTakeThe": "DeepSeek Harness did not take the answer",

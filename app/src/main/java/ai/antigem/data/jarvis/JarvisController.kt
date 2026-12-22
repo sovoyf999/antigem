@@ -591,6 +591,7 @@ object JarvisController {
         AgentKind.CODEX -> "Codex"
         AgentKind.LOCAL -> "On-device"
         AgentKind.DSH -> "DeepSeek Harness"
+        AgentKind.PI -> "Pi"
         null -> L.jarvis.controller.theAgent
     }
 
@@ -1601,6 +1602,7 @@ object JarvisController {
                 AgentKind.OPENCODE -> sendOpenCode(prompt)
                 AgentKind.CODEX -> sendCodex(prompt)
                 AgentKind.DSH -> sendDsh(prompt)
+                AgentKind.PI -> sendPi(prompt)
                 // (not offered as Jarvis' agent)
                 AgentKind.LOCAL -> sendAgy(prompt)
             }
@@ -1728,6 +1730,25 @@ object JarvisController {
         b.sendMessage(prompt)
     }
 
+    /** Pi has one bridge process; Jarvis uses the app's Pi backend and gives it a fresh chat when needed. */
+    private suspend fun sendPi(prompt: String) {
+        val b = vm.piBackend
+        if (b.status.value?.installed == false) throw JarvisSetupException("Pi is not installed")
+        var id = JarvisPreferences.currentChatId.value
+        if (id.isBlank() || JarvisPreferences.currentChatAgent.value != AgentKind.PI.name) {
+            val conv = ai.antigem.domain.model.Conversation(agent = AgentKind.PI)
+            b.startNewChat(conv)
+            id = conv.id
+            JarvisPreferences.currentChatId.set(id)
+            JarvisPreferences.currentChatAgent.set(AgentKind.PI.name)
+            JarvisPreferences.addChatId(id)
+        } else if (b.currentConversation.value?.id != id) {
+            b.selectConversation(id)
+        }
+        b.sendMessage(prompt)
+        while (b.isCurrentChatActivelyRunning.value) delay(200)
+    }
+
     private suspend fun sendDsh(prompt: String) {
         val b = jarvisDsh
         if (b.state.value.isBlocking || b.state.value == ai.antigem.data.agent.dsh.DshState.CHECKING) b.refreshStatus()
@@ -1833,6 +1854,7 @@ object JarvisController {
         AgentKind.OPENCODE -> Result.failure(IllegalArgumentException(
             "OpenCode chats have no effort setting in the app. Pick the model with model / jarvis_set_model."))
         AgentKind.LOCAL -> Result.failure(IllegalArgumentException("On-device chats have no effort setting."))
+        AgentKind.PI -> Result.failure(IllegalArgumentException("Pi has no effort setting; it has a thinking level."))
         AgentKind.DSH -> {
             val b = vm.dshBackend
             val levels = b.effortsOf(modelId ?: b.selectedModelId.value)
@@ -1889,7 +1911,7 @@ object JarvisController {
                 if (chosen.isNotEmpty() && chosen !in levels) return "This chat's model supports these efforts: ${levels.joinToString()} (or default)."
                 b.selectEffort(chosen)
             }
-            AgentKind.AGY, AgentKind.OPENCODE, AgentKind.LOCAL -> return effortLevelsFor(kind, null).exceptionOrNull()?.message
+            AgentKind.AGY, AgentKind.OPENCODE, AgentKind.LOCAL, AgentKind.PI -> return effortLevelsFor(kind, null).exceptionOrNull()?.message
         }
         return null
     }
@@ -1923,6 +1945,7 @@ object JarvisController {
                 else -> vm.codexBackend.switchModelOf(id, modelId).getOrThrow()
             }
             AgentKind.LOCAL -> if (vm.currentConversation.value?.id == id) vm.localBackend.selectModel(modelId) else Unit
+            AgentKind.PI -> if (vm.currentConversation.value?.id == id) vm.piBackend.selectModel(modelId) else Unit
             AgentKind.DSH -> when {
                 id == JarvisPreferences.currentChatId.value && JarvisPreferences.currentChatAgent.value == AgentKind.DSH.name -> jarvisDsh.selectModel(modelId)
                 vm.currentConversation.value?.id == id -> vm.dshBackend.selectModel(modelId)
@@ -1953,6 +1976,7 @@ object JarvisController {
             AgentKind.CODEX -> vm.codexBackend.interrupt(id).fold({ "Stopped." }, { "Could not stop: ${it.message}" })
             AgentKind.LOCAL -> { if (vm.currentConversation.value?.id == id) vm.localBackend.stopStreaming(); "Stopped." }
             AgentKind.DSH -> vm.dshBackend.interrupt(id).fold({ "Stopped." }, { "Could not stop: ${it.message}" })
+            AgentKind.PI -> { if (vm.currentConversation.value?.id == id) vm.piBackend.stopStreaming(); "Stopped." }
         }
     }
 
@@ -1972,6 +1996,7 @@ object JarvisController {
                 AgentKind.CODEX -> vm.codexBackend.loadMessages(id)
                 AgentKind.LOCAL -> vm.localBackend.loadMessages(id)
                 AgentKind.DSH -> vm.dshBackend.loadMessages(id)
+                AgentKind.PI -> vm.piBackend.messages.value
                 AgentKind.AGY -> {
                     val steps = hub.getCascadeTrajectorySteps(id).getOrNull().orEmpty()
                     ai.antigem.domain.chat.TrajectoryEngine().ingestStepsDirect(steps, id)
@@ -1980,7 +2005,7 @@ object JarvisController {
         }.getOrDefault(emptyList())
         knownAgentOf(id)?.let { return load(it) }
         // in no list yet (just created, list not refreshed): try every agent instead of guessing one
-        for (a in listOf(AgentKind.CLAUDE, AgentKind.OPENCODE, AgentKind.CODEX, AgentKind.DSH, AgentKind.AGY)) load(a).takeIf { it.isNotEmpty() }?.let { return it }
+        for (a in listOf(AgentKind.CLAUDE, AgentKind.OPENCODE, AgentKind.CODEX, AgentKind.DSH, AgentKind.PI, AgentKind.AGY)) load(a).takeIf { it.isNotEmpty() }?.let { return it }
         return emptyList()
     }
 

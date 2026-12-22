@@ -12,6 +12,7 @@ internal val AgentKind.settingsSection: SettingsSection
         AgentKind.OPENCODE -> SettingsSection.OPENCODE
         AgentKind.CODEX -> SettingsSection.CODEX
         AgentKind.DSH -> SettingsSection.DSH
+        AgentKind.PI -> SettingsSection.PI
         AgentKind.LOCAL -> SettingsSection.LOCAL
     }
 
@@ -148,6 +149,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     DSH({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
     /** One DeepSeek Harness page (which one: the agent page enum). */
     DSH_PAGE({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
+    PI({ L.common.pi }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
     AGENTS({ L.settings.dialog.agents }, { L.settings.dialog.runAntigravityClaudeCodeOpencodeCodex }),
     GLOBAL_CONTEXT({ L.settings.dialog.globalContext }, { L.settings.dialog.whatEveryChatIsToldAbout }),
     MESSAGE_QUEUE({ L.queue.title }, { L.queue.subtitle }),

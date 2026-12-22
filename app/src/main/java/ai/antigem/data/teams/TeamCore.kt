@@ -402,6 +402,7 @@ object TeamCore {
         AgentKind.OPENCODE -> ModelChoice(vm.openCodeBackend.selectedModelId.value)
         AgentKind.AGY -> ModelChoice(vm.agyBackend.selectedModelId.value)
         AgentKind.LOCAL -> ModelChoice()
+        AgentKind.PI -> ModelChoice(vm.piBackend.selectedModelId.value, vm.piBackend.thinking.value.orEmpty())
     })
 
     /** The chat screen: a message typed in a member's chat (see [TeamTurns.intercept]). */

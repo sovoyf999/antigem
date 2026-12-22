@@ -194,6 +194,7 @@ private fun ToolConnection(
             AgentKind.CLAUDE -> vm.claudeConfig.loadMcp(null)
             AgentKind.AGY -> vm.loadMcpServers()
             AgentKind.DSH -> vm.dshBackend.settings.load()
+            AgentKind.PI -> vm.piBackend.refreshStatus()
             AgentKind.OPENCODE -> vm.openCodeBackend.client.mcpList().onSuccess { servers ->
                 val server = servers.find { it.name == name }
                 found = server != null
@@ -270,6 +271,11 @@ private fun ToolConnection(
                                 busy = false
                                 Toast.makeText(context, message ?: L.jarvis.settings.addedToDsh, Toast.LENGTH_SHORT).show()
                             }
+                        }
+                        AgentKind.PI -> {
+                            busy = true
+                            status = "Add MCP servers to Pi with `pi mcp add` in a terminal."
+                            busy = false
                         }
                         AgentKind.CODEX, AgentKind.OPENCODE -> {
                             busy = true

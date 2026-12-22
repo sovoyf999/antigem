@@ -115,7 +115,7 @@ class PiChatBackend(
         refreshStatus()
     }
 
-    private fun refreshStatus() {
+    fun refreshStatus() {
         backendScope.launch(worker) {
             runCatching { client.status() }.onSuccess { _status.value = it }
         }
