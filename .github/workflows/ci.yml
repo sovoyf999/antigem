@@ -96,11 +96,15 @@ jobs:
           go-version-file: agy_ide_bridge/go.mod
           cache-dependency-path: agy_ide_bridge/go.sum
 
+      # -checklinkname=0 is required: the bridge links wlynxg/anet, which uses a
+      # //go:linkname into net.zoneCache that Go 1.23+ refuses by default. The app
+      # build passes the same flag (app/build.gradle.kts), so CI must too or the
+      # link step fails on code that ships.
       - name: Vet and test the bridge
         working-directory: agy_ide_bridge
         run: |
           go vet ./...
-          go test ./... -count=1
+          go test ./... -count=1 -ldflags=-checklinkname=0
 
       - name: Vet and test the network interceptor
         working-directory: netcap
