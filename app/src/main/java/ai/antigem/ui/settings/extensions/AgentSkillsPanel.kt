@@ -91,7 +91,7 @@ private fun pluginHint(agent: AgentKind, kinds: List<String>): String? {
         AgentKind.CLAUDE -> if ("claude-marketplace" in kinds) L.settings.agentSkills.thisRepositoryIsAClaudeCode else null
         AgentKind.CODEX -> if ("codex-plugin" in kinds || "claude-marketplace" in kinds) L.settings.agentSkills.thisRepositoryIsAPluginMarketplace else null
         AgentKind.AGY -> if ("agy-plugin" in kinds || "claude-plugin" in kinds || "claude-marketplace" in kinds) L.settings.agentSkills.thisRepositoryIsAPluginInstall else null
-        AgentKind.OPENCODE, AgentKind.LOCAL, AgentKind.DSH -> null
+        AgentKind.OPENCODE, AgentKind.LOCAL, AgentKind.DSH, AgentKind.PI -> null
     }
 }
 
@@ -186,6 +186,7 @@ fun AgentSkillsPanel(agent: AgentKind, onEditing: (Boolean, Boolean) -> Unit = {
         AgentKind.CODEX -> Modifier.searchableSetting(SettingsSection.CODEX_PAGE, L.settings.agentSkills.addSkillsFromGithub, keywords = "repository import", page = "SKILLS")
         AgentKind.OPENCODE -> Modifier.searchableSetting(SettingsSection.OPENCODE_PAGE, L.settings.agentSkills.addSkillsFromGithub, keywords = "repository import", page = "SKILLS")
         AgentKind.DSH -> Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.settings.agentSkills.addSkillsFromGithub, keywords = "repository import", page = "SKILLS")
+        AgentKind.PI -> Modifier.searchableSetting(SettingsSection.PI, L.settings.agentSkills.addSkillsFromGithub, keywords = "repository import")
         else -> Modifier
     }
     val filterTag = when (agent) {
@@ -193,6 +194,7 @@ fun AgentSkillsPanel(agent: AgentKind, onEditing: (Boolean, Boolean) -> Unit = {
         AgentKind.CODEX -> Modifier.searchableSetting(SettingsSection.CODEX_PAGE, L.settings.extensions.filter, keywords = "enabled disabled skills", page = "SKILLS")
         AgentKind.OPENCODE -> Modifier.searchableSetting(SettingsSection.OPENCODE_PAGE, L.settings.extensions.filter, keywords = "enabled disabled skills", page = "SKILLS")
         AgentKind.DSH -> Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.settings.extensions.filter, keywords = "enabled disabled skills", page = "SKILLS")
+        AgentKind.PI -> Modifier.searchableSetting(SettingsSection.PI, L.settings.extensions.filter, keywords = "enabled disabled skills")
         else -> Modifier
     }
     ClaudeCard(importTag) {

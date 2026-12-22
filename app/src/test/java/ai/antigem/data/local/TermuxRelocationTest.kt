@@ -103,11 +103,14 @@ class TermuxRelocationTest {
         )
         for ((name, text) in scripts) {
             val f = File(out, name).apply { writeText(text) }
-            for (shell in listOf("sh", "bash")) {
-                val p = ProcessBuilder(shell, "-n", f.absolutePath).redirectErrorStream(true).start()
-                val msg = p.inputStream.bufferedReader().readText()
-                assertEquals("$shell -n $name: $msg", 0, p.waitFor())
-            }
+            // Check each script with the shell it declares in its shebang. The termux-api
+            // dispatcher uses bash arrays (`EXTRA_ARGS=(...)`) and its shebang is bash;
+            // checking it with `sh -n` reports a syntax error for valid bash, which is
+            // exactly what happened on both this phone and the CI runner.
+            val shell = if (text.lines().firstOrNull()?.contains("bash") == true) "bash" else "sh"
+            val p = ProcessBuilder(shell, "-n", f.absolutePath).redirectErrorStream(true).start()
+            val msg = p.inputStream.bufferedReader().readText()
+            assertEquals("$shell -n $name: $msg", 0, p.waitFor())
         }
     }
 

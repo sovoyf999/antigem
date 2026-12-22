@@ -192,7 +192,7 @@ internal fun ChatSettingsContent(
                 EGM, EGM_SETUP, EGM_REVIEW, EGM_REPORTS, EGM_INSTRUCTIONS,
                 ANTIGRAVITY, AGY_CLI, AGY_ACCOUNT, AGY_ACCOUNTS, AGY_PROVIDER, AGY_PRIVACY, AGY_VOICE, AGY_CLOUD,
                 COMMANDS, AGY_RULES, AGY_PROJECTS, AGY_APPROVAL, LOCAL, LOCAL_RUNTIME, LOCAL_MODELS, LOCAL_DEFAULTS,
-                CLAUDE, OPENCODE, CODEX, DSH, CLAUDE_PAGE, OPENCODE_PAGE, CODEX_PAGE, DSH_PAGE ->
+                CLAUDE, OPENCODE, CODEX, DSH, PI, CLAUDE_PAGE, OPENCODE_PAGE, CODEX_PAGE, DSH_PAGE ->
                     AgentDestination(vm, visit, nav, agentStatuses)
                 MESSAGE_QUEUE -> ai.antigem.ui.settings.chat.MessageQueueSettings(vm.messageQueue)
                 STEM_RENDERING, STEM_BUNDLE, STEM_INSTRUCTIONS -> StemRenderingScreen(section, nav::open)
@@ -317,7 +317,7 @@ private fun SettingsDestination(
             WEBVIEW_EXTENSIONS, PLUGIN_REPOSITORIES, PLUGIN_AUTHORS, MCP, AGY_MCP_CATALOG, SKILLS_PLUGINS, AGY_PLUGINS,
             UPDATES, DONATE, DEVELOPER, DEV_RUNTIME, DEV_LOGS, PROJECT_CHECKPOINTS, CHANGELOG,
             SLASH_COMMANDS, FILE_PICKER, BACKUPS, DATA_PROTECTION, COMMANDS, DIAGNOSTICS, ABOUT -> render(target, chroot)
-            CLAUDE_PAGE, CODEX_PAGE, DSH_PAGE -> render(target, chroot)
+            CLAUDE_PAGE, CODEX_PAGE, DSH_PAGE, PI -> render(target, chroot)
             else -> LegacySettingsBody { render(target, chroot) }
         }
     }

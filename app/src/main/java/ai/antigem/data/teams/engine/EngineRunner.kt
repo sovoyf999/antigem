@@ -143,7 +143,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
             vm.agyBackend.rememberChatModel(id, chosen)
             AgySession(vm, hub, id, enum).apply { appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey }
         }
-        AgentKind.LOCAL -> error("On-device chats can't be team members")
+        AgentKind.LOCAL, AgentKind.PI -> error("This agent can't be a team member")
     }
 
     /** Listens to an existing member chat again (after an app restart) with the current [s]. */
@@ -184,7 +184,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
                 appliedModel = chosen; appliedEffort = s.effort; appliedPersonaKey = s.personaKey
             }
         }
-        AgentKind.LOCAL -> error("On-device chats can't be team members")
+        AgentKind.LOCAL, AgentKind.PI -> error("This agent can't be a team member")
     }
 
     /**
@@ -257,7 +257,7 @@ class EngineRunner(private val app: Application, private val scope: CoroutineSco
         AgentKind.DSH -> vm.dshBackend.resolvedDefaultModel().ifBlank { localFallback }
         AgentKind.AGY -> vm.agyBackend.selectedModelId.value.ifBlank { localFallback }
         AgentKind.CLAUDE -> "default"
-        AgentKind.LOCAL -> localFallback
+        AgentKind.LOCAL, AgentKind.PI -> localFallback
     }
 
     /** Agents that only get the persona as a hidden block in the message (no system prompt of their own). */

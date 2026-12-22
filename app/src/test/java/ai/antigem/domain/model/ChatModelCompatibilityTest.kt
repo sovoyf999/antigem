@@ -28,7 +28,9 @@ class ChatModelCompatibilityTest {
     }
 
     @Test fun agentNamesAndCloudOwnershipSurviveRoundTrip() {
-        val names = listOf("AGY", "CLAUDE", "OPENCODE", "CODEX", "DSH", "LOCAL")
+        // Every AgentKind must survive a save/load round trip, including the ones that
+        // cannot be selected any more (an old chat can still hold them).
+        val names = listOf("AGY", "CLAUDE", "OPENCODE", "CODEX", "DSH", "PI", "LOCAL")
         assertEquals(names, AgentKind.entries.map { it.name })
         for (name in names) {
             val stored = """{"id":"same","sessionId":"s","agent":"$name","createdAt":1,"updatedAt":2}"""

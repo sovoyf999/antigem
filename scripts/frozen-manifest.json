@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "note": "SHA-256 of protected files. A change needs the group's label; checked by scripts/check_anti_tamper.py.",
+  "groups": {
+    "gate": {
+      "label": "allow-gate-edit",
+      "why": "governance gates, CI workflow, CODEOWNERS — changing the referee",
+      "files": {
+        "scripts/ci_router.py": "0feef8784cec7a1edf881c117c38eaa62b48fa3221bf77ae6403c65eb67bfbcb",
+        "scripts/pr_governance.py": "43d1840a39167e36c090d8605c32ef381060c34eef80d6e48bdc8d84affe5061",
+        "scripts/governance_labels.py": "29952c4cbe95aa0e439a07b95520091a164734d1901665b64963d6f6d50dd3f6",
+        "scripts/check_anti_tamper.py": "9bcf1a30085f0490c151fb000bfc001aafaf44c65e3065a0fcfb7052e3d3b40d",
+        "tests/test_ci_router.py": "4238a20bfe0df3f19bc057b2fb485d6a9204c9fc10821d389ba987e677bb2d4b",
+        "tests/test_pr_governance.py": "808d7cd4b207ecb14787d2307af2c8d99ce2c56877f324b057c35293c59dc511",
+        "tests/test_repo_invariants.py": "36b2d9ac90bc82eda7e87f753c12a33f54f49a4d4b7126ac7b5ad1e9504338a5",
+        "tests/test_check_anti_tamper.py": "77392171de4519c8778110965d6b595b71ecb54f8ff8fab6dcca8beccc49a2e2",
+        ".github/workflows/ci.yml": "08a2dbe2bb9f9216210cca7cfb3ccb6aa8219c4e5f61878d2420adc02a11bb82",
+        ".github/PULL_REQUEST_TEMPLATE.md": "1cbe22b3d3c30f52f82e18041ceac600ce76b9e2d159516fa29d102e7be884e9",
+        ".github/CODEOWNERS": "2ce61c54d4f4410a5e7294a0c0811a8f0e9dd0182dca8a1733a1befc20819a06",
+        ".github/tavern-experts.md": "84f93a356ae117798a324f17888087ead291ad3f7ef625fa93ad9ae3471bd832",
+        ".gitattributes": "841435e616b58271ae456390d637ba62b2fd6516df70ef0aaa99d842c0442fc8",
+        "AGENTS.md": "3fd32adfe77c794bc7768085f7ae3be723dee93bb37b2452bdc25868acf7d1cc"
+      }
+    }
+  }
+}

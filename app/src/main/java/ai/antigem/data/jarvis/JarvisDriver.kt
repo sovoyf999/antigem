@@ -50,6 +50,8 @@ object JarvisDriver {
                 val c = vm.agyBackend.conversations.value.find { it.id == id }
                 c != null && vm.systemConnectionState.value.isHubOnline && (c.isRunning || c.notFullyIdle)
             }
+            // Pi has no detached backend: only the chat on screen runs a turn.
+            AgentKind.PI -> onScreen(id) && vm.piBackend.isCurrentChatActivelyRunning.value
         }
     }
 
@@ -63,6 +65,7 @@ object JarvisDriver {
             AgentKind.OPENCODE -> openCode.getOrPut(id) { newOpenCode().also { it.selectConversation(id) } }
             AgentKind.CODEX -> codex.getOrPut(id) { newCodex().also { it.selectConversation(id) } }
             AgentKind.AGY -> Unit
+            AgentKind.PI -> Unit // Pi has one process; the on-screen backend follows its own chat
         }
     }
 
@@ -114,6 +117,7 @@ object JarvisDriver {
         val screenFree = onScreen(id) && vm.currentConversation.value?.agent == agent && vm.attachments.value.isEmpty()
         when (agent) {
             AgentKind.LOCAL -> if (screenFree) vm.localBackend.sendMessage(text) else error("Open the on-device chat first: it only runs while it is on screen.")
+            AgentKind.PI -> if (screenFree) vm.piBackend.sendMessage(text) else error("Open the Pi chat first: Pi has one process and follows the chat on screen.")
             AgentKind.DSH -> if (screenFree) vm.dshBackend.sendMessage(text) else {
                 val fresh = !dsh.containsKey(id)
                 val b = dsh.getOrPut(id) { newDsh().also { it.selectConversation(id) } }
@@ -163,6 +167,7 @@ object JarvisDriver {
             AgentKind.OPENCODE -> (openCode[id] ?: vm.openCodeBackend).interrupt(id)
             AgentKind.CODEX -> (codex[id] ?: vm.codexBackend).interrupt(id)
             AgentKind.AGY -> hub.cancelCascadeInvocation(id)
+            AgentKind.PI -> if (onScreen(id)) vm.piBackend.stopStreaming()
         }
     }
 
@@ -174,6 +179,7 @@ object JarvisDriver {
         AgentKind.OPENCODE -> if (onScreen(id) && vm.currentConversation.value?.agent == AgentKind.OPENCODE) vm.openCodeBackend.messages.value else openCode[id]?.messages?.value
         AgentKind.CODEX -> if (onScreen(id) && vm.currentConversation.value?.agent == AgentKind.CODEX) vm.codexBackend.messages.value else codex[id]?.messages?.value
         AgentKind.AGY -> if (onScreen(id) && vm.currentConversation.value?.agent == AgentKind.AGY) vm.messages.value else null
+          AgentKind.PI -> if (onScreen(id) && vm.currentConversation.value?.agent == AgentKind.PI) vm.piBackend.messages.value else null
     }
 
     /** The tool the chat's current reply is running, if any. */
