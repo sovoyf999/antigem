@@ -25,6 +25,24 @@ internal inline fun chatEffectsAvailable(
 internal fun GlassMaterial.adjustBlur(percent: Int): GlassMaterial =
     if (percent == GlassStrength.STANDARD.percent) this else copy(blurRadius = blurRadius * (percent / 100f))
 
+/**
+ * The blur radius the glass actually samples at, given the user's strength and the performance mode.
+ *
+ * The miuix glass pipeline blurs the whole window at full resolution
+ * (`GlassPipeline.configureEffects` calls `blurWithFullBackdrop`, and it never
+ * sets `BackdropEffectScope.downscaleFactor`, which stays at 1.0). The cost of
+ * that pass grows with the radius, so a lower radius is the one lever an app
+ * has without forking the library. Performance mode halves it: the surface
+ * still reads as frosted glass, and the per-frame blur pass gets materially
+ * cheaper.
+ */
+internal const val PERFORMANCE_BLUR_PERCENT = 50
+
+internal fun effectiveBlurPercent(strength: Int, performanceMode: Boolean): Int =
+    if (!performanceMode) strength.coerceIn(0, GlassStrength.STRONG.percent)
+    else (strength.coerceIn(0, GlassStrength.STRONG.percent) * PERFORMANCE_BLUR_PERCENT / 100)
+        .coerceAtLeast(1)
+
 @Immutable
 internal data class LiquidGlass(
     val saturation: Int = 120,
