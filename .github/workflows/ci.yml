@@ -96,6 +96,12 @@ jobs:
           go-version-file: agy_ide_bridge/go.mod
           cache-dependency-path: agy_ide_bridge/go.sum
 
+      # pkg/buildinfo embeds version.json, which the Gradle build copies in
+      # (syncBridgeVersion in app/build.gradle.kts); it is not committed. CI does the
+      # same copy, or the embed directive fails before any test runs.
+      - name: Provide the version the bridge embeds
+        run: cp version.json agy_ide_bridge/pkg/buildinfo/version.json
+
       # -checklinkname=0 is required: the bridge links wlynxg/anet, which uses a
       # //go:linkname into net.zoneCache that Go 1.23+ refuses by default. The app
       # build passes the same flag (app/build.gradle.kts), so CI must too or the
