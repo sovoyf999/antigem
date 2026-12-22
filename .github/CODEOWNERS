@@ -1,0 +1,9 @@
+# Every change needs the owner's review. The owner is the repository maintainer.
+*       @sovoyf999
+
+# The governance and CI control plane is the maintainer's alone: an agent must
+# not be able to change the gates that judge it.
+/.github/          @sovoyf999
+/scripts/          @sovoyf999
+/tests/            @sovoyf999
+/buildSrc/         @sovoyf999

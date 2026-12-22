@@ -1,0 +1,35 @@
+# Normalise line endings: LF in the repository and in every checkout.
+* text=auto eol=lf
+
+# Shell scripts must keep LF; a CRLF shebang breaks on Linux and Android.
+*.sh text eol=lf
+*.py text eol=lf
+gradlew text eol=lf
+
+# Windows entry points keep their own endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never diff, merge or convert these.
+*.apk binary
+*.aar binary
+*.jar binary
+*.jks binary
+*.keystore binary
+*.so binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.mp4 binary
+*.webm binary
+*.xz binary
+*.gz binary
+*.zip binary

@@ -1,0 +1,195 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Least privilege: every job starts from read-only.
+permissions:
+  contents: read
+
+# A newer push to the same branch supersedes an older run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Docs Fast-Path / fail-closed routing. scripts/ci_router.py puts only a PR
+  # whose changed paths are provably documentation into the light lane; an
+  # unknown path, the router's own inputs, and any main push run everything.
+  # Its unit tests are tests/test_ci_router.py.
+  route:
+    name: CI Route
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+      run_heavy: ${{ steps.route.outputs.run_heavy }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Route changed paths
+        id: route
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/ci_router.py --github-output
+
+  # Governance gates that do not need Android or Go: the router's own tests,
+  # the PR contract, and the repository's static invariants. Cheap enough to run
+  # on every PR, including the docs fast path.
+  governance:
+    name: Governance Gates
+    needs: route
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Router unit tests
+        run: python3 tests/test_ci_router.py
+
+      - name: PR governance unit tests
+        run: python3 tests/test_pr_governance.py
+
+      - name: PR title and body contract
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/pr_governance.py --event-file "$GITHUB_EVENT_PATH"
+
+      - name: Repo invariants
+        run: python3 tests/test_repo_invariants.py
+
+  # Go build + unit tests. Fails closed: a docs-only PR skips this, anything
+  # else runs it.
+  go:
+    name: Go Build & Tests
+    needs: route
+    if: needs.route.outputs.run_heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: agy_ide_bridge/go.mod
+          cache-dependency-path: agy_ide_bridge/go.sum
+
+      - name: Vet and test the bridge
+        working-directory: agy_ide_bridge
+        run: |
+          go vet ./...
+          go test ./... -count=1
+
+      - name: Vet and test the network interceptor
+        working-directory: netcap
+        run: |
+          go vet ./...
+          go test ./... -count=1
+
+  # Android build + JVM unit tests. The heaviest job; only the full lane runs it.
+  android:
+    name: Android Build & Tests
+    needs: route
+    if: needs.route.outputs.run_heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Fetch Termux build submodules
+        run: git submodule update --init --depth 1 termux-am termux-terminal-emulator
+
+      - name: Set up Java 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: agy_ide_bridge/go.mod
+          cache-dependency-path: agy_ide_bridge/go.sum
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+      # CI has no keystore (it is gitignored): a local one is created so the
+      # release variant can be assembled, and is never uploaded.
+      - name: Create a throwaway signing key
+        run: |
+          keytool -genkeypair -v -keystore app/release.jks -storetype JKS \
+            -storepass 123456 -keypass 123456 -alias antigem \
+            -keyalg RSA -keysize 2048 -validity 1000 \
+            -dname "CN=CI, O=CI, C=CN"
+
+      - name: JVM unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Assemble debug APK
+        run: ./gradlew :app:assembleDebug -Pabi=arm64 --no-daemon
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f app/release.jks
+
+  # The only required check: it aggregates the gates so a skipped shard can never
+  # be mistaken for a pass, and a renamed or added shard never deadlocks a PR.
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs: [route, governance, go, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify every gate passed or was legitimately skipped
+        env:
+          MODE: ${{ needs.route.outputs.mode }}
+          ROUTE: ${{ needs.route.result }}
+          GOVERNANCE: ${{ needs.governance.result }}
+          GO: ${{ needs.go.result }}
+          ANDROID: ${{ needs.android.result }}
+        run: |
+          set -euo pipefail
+          echo "mode=$MODE route=$ROUTE governance=$GOVERNANCE go=$GO android=$ANDROID"
+          fail() { echo "ci-gate: FAIL - $*" >&2; exit 1; }
+
+          [ "$ROUTE" = "success" ] || fail "route did not succeed ($ROUTE)"
+          [ "$GOVERNANCE" = "success" ] || fail "governance gates did not pass ($GOVERNANCE)"
+
+          if [ "$MODE" = "docs" ]; then
+            # Only the documentation fast path may skip the heavy jobs.
+            for r in "$GO" "$ANDROID"; do
+              [ "$r" = "skipped" ] || fail "a docs-only PR must skip the heavy lane, got $r"
+            done
+            echo "ci-gate: PASS (docs fast path)"
+          else
+            for r in "$GO" "$ANDROID"; do
+              [ "$r" = "success" ] || fail "the full lane must pass, got $r"
+            done
+            echo "ci-gate: PASS (full lane)"
+          fi
