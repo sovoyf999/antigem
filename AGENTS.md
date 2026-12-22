@@ -72,6 +72,7 @@ CI runs the same ones, and a red gate blocks the merge. A gate that is not cover
 | CI path routing (docs fast path, fail-closed) | `scripts/ci_router.py` | `tests/test_ci_router.py` |
 | PR title and body contract | `scripts/pr_governance.py` | `tests/test_pr_governance.py` |
 | Repository invariants (workflow SHA pins, permissions, docs drift) | — | `tests/test_repo_invariants.py` |
+| Anti-tamper (frozen manifest + PR diff vs base, label `allow-gate-edit`) | `scripts/check_anti_tamper.py` | `tests/test_check_anti_tamper.py` |
 
 Run every gate locally with:
 
@@ -79,7 +80,15 @@ Run every gate locally with:
 python3 tests/test_ci_router.py
 python3 tests/test_pr_governance.py
 python3 tests/test_repo_invariants.py
+python3 tests/test_check_anti_tamper.py
+python3 scripts/check_anti_tamper.py
 ```
+
+**Changing a gate or the workflow needs the `allow-gate-edit` label.** The protected files and their
+SHA-256 live in `scripts/frozen-manifest.json`. After you edit any of them, run
+`python3 scripts/check_anti_tamper.py --write` and commit the refreshed manifest in the same PR — a PR
+with the label that forgets this turns `main` red after merge (the plan with the label is only a pass
+for that PR).
 
 ### Workflows
 

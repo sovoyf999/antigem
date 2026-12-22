@@ -72,6 +72,11 @@ jobs:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
         run: python3 scripts/pr_governance.py --event-file "$GITHUB_EVENT_PATH"
 
+      - name: Anti-tamper gate
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/check_anti_tamper.py
+
       - name: Repo invariants
         run: python3 tests/test_repo_invariants.py
 

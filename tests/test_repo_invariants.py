@@ -69,6 +69,8 @@ class GovernanceFileInvariants(unittest.TestCase):
             ".github/CODEOWNERS",
             "scripts/ci_router.py",
             "scripts/pr_governance.py",
+            "scripts/check_anti_tamper.py",
+            "scripts/frozen-manifest.json",
             "tests/test_ci_router.py",
             "tests/test_pr_governance.py",
         ]:
@@ -94,7 +96,7 @@ class DocumentedGateInvariants(unittest.TestCase):
 
     def test_agents_md_mentions_every_gate_script(self):
         agents = read("AGENTS.md")
-        for script in ["ci_router.py", "pr_governance.py", "test_repo_invariants.py"]:
+        for script in ["ci_router.py", "pr_governance.py", "check_anti_tamper.py", "test_repo_invariants.py"]:
             self.assertIn(script, agents, f"AGENTS.md must mention {script}")
 
     def test_every_workflow_is_listed_in_agents_md(self):
