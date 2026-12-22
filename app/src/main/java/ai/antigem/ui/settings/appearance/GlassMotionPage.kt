@@ -151,17 +151,6 @@ internal fun GlassMotionPage() {
                 }
             }
         }
-        // The glass blurs the whole window every frame at full resolution; halving the
-        // radius is the one lever that keeps the effect and drops most of its cost.
-        part("performance", "switch", "settings.alpha.performance") {
-            SettingsCardRow {
-                SearchableSetting(SettingsSection.GLASS_MOTION, L.settings.alpha.performance,
-                    hint = L.settings.alpha.performanceHint, keywords = "lag jank fps frame drop stutter smooth") {
-                    SettingsSwitch(L.settings.alpha.performance, ModernUi.performanceMode, ModernUi::usePerformanceMode,
-                        hint = L.settings.alpha.performanceHint)
-                }
-            }
-        }
     }
     if (confirm && enabled && liquid == null && LocalSettingsPresented.current) {
         LiquidConfirmation { confirm = false }

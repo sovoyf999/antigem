@@ -39,15 +39,6 @@ internal object ModernUi {
 
     var menuMotion by mutableStateOf(false)
         private set
-
-    /** Halves the glass blur radius: the library blurs the whole window per frame at full resolution. */
-    var performanceMode by mutableStateOf(false)
-        private set
-
-    fun usePerformanceMode(value: Boolean) {
-        performanceMode = value
-        prefs.edit().putBoolean("glass_performance_mode", value).apply()
-    }
     val motionSupported get() = shadersAvailable()
 
     fun useBlurPercent(percent: Int) {
@@ -85,9 +76,6 @@ internal object ModernUi {
             initial
         }
         blurPercent = readBlurPercent(prefs.getString("glass_strength", null))
-        // Off by default: a capable phone keeps the full glass. A phone that drops
-        // frames can turn it on and keep the effect at half the blur radius.
-        performanceMode = prefs.getBoolean("glass_performance_mode", false)
         // The legacy LIQUID migration above authorizes standard blur only.
         liquidEnabled = effects && prefs.getBoolean("liquid_glass", false)
         val defaults = LiquidGlass()
@@ -122,9 +110,7 @@ internal object ModernUi {
     fun surfaceConfig(available: Boolean): UiSurfaceConfig = UiSurfaceConfig(
         effects = effects,
         effectsAvailable = available,
-        // Every glass surface reads this one value: the performance mode is applied
-        // here so no call site can forget it.
-        blurPercent = effectiveBlurPercent(blurPercent, performanceMode),
+        blurPercent = blurPercent,
         menuMotion = menuMotion,
         motionSupported = motionSupported,
         liquid = if (effects && available && liquidEnabled) liquid else null,

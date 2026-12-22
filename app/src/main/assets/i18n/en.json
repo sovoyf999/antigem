@@ -878,8 +878,6 @@
     "settings.alpha.tryMenu": "Try menu",
     "settings.alpha.solid": "Solid",
     "settings.alpha.motionUnavailable": "Menu animations need Android 13 or later and runtime shader support.",
-    "settings.alpha.performance": "Performance mode",
-    "settings.alpha.performanceHint": "Halves the glass blur so the app scrolls smoothly. The frosted look stays, only softer.",
     "settings.alpha.custom": "Custom",
     "settings.alpha.smaller": "Decrease text size",
     "settings.alpha.larger": "Increase text size",

@@ -44,6 +44,22 @@ modifier = Modifier.searchableSetting(SettingsSection.TERMINAL, L.a.b.title)
 - Don't tag rows of user data (each server, theme, plugin) or rows that only open another page. Full notes:
   `ui/settings/search/SettingsSearchApi.kt`.
 
+### Known upstream test failures (not ours to hide)
+
+Two suites fail on a clean checkout of `main`, before any change in this repository:
+
+- `CodexTranscriptTest` — its fixtures under `app/src/test/resources/codex/` are not
+  committed, so `classLoader.getResource(…)!!` throws an NPE at line 26.
+- `TermuxRelocationTest.generatedScriptsAreValidShell` — it shells out to `sh -n` and
+  `bash -n`, which the CI runner's minimal environment does not provide for these
+  generated scripts.
+
+CI runs the whole suite and fails on them. **Do not** silence them with `|| true`,
+`@Ignore`, or a filter that hides other failures: the fix is to commit the fixtures and
+make the shell check hermetic. Until then the Android job's unit-test step is red for a
+reason that predates this repository's governance work, and `ci-gate` reports it as such
+rather than pretending the suite passed.
+
 ## Repository governance (mechanical gates, not promises)
 
 The rules below are enforced by scripts under `scripts/` and their unit tests under `tests/`. Run them before a PR;
@@ -107,3 +123,19 @@ Every workflow in `.github/workflows/` is listed here; the invariant test fails 
 - **A gate whose test passes for the wrong reason.** A title test that rejects Chinese text because the title is also
   not a Conventional Commit proves nothing about the Chinese rule; isolate one rule per assertion and check the failure
   message names that rule.
+
+### Known upstream test failures (not ours to hide)
+
+Two suites fail on a clean checkout of `main`, before any change in this repository:
+
+- `CodexTranscriptTest` — its fixtures under `app/src/test/resources/codex/` are not
+  committed, so `classLoader.getResource(…)!!` throws an NPE at line 26.
+- `TermuxRelocationTest.generatedScriptsAreValidShell` — it shells out to `sh -n` and
+  `bash -n`, which the CI runner's minimal environment does not provide for these
+  generated scripts.
+
+CI runs the whole suite and fails on them. **Do not** silence them with `|| true`,
+`@Ignore`, or a filter that hides other failures: the fix is to commit the fixtures and
+make the shell check hermetic. Until then the Android job's unit-test step is red for a
+reason that predates this repository's governance work, and `ci-gate` reports it as such
+rather than pretending the suite passed.

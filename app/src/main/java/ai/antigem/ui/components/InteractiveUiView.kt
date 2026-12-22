@@ -414,60 +414,41 @@ fun InteractiveUiView(
     }
 }
 
-/** The viewport every block page needs: without it WebView lays the page out at 980 px and shows a narrow slice. */
-internal const val BLOCK_VIEWPORT =
-    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes\">"
-
-/** `:root` colours for the pages that opt into the chat theme (a fragment, or a document without its own <body> style). */
-internal fun blockThemeVars(isDark: Boolean): String {
+/** A one-page block (or a site's .html fragment) as a full page, with the chat's theme colours as CSS variables. */
+private fun themedPage(code: String, isDark: Boolean): String {
+    if (code.trimStart().startsWith("<!DOCTYPE", ignoreCase = true) || code.trimStart().startsWith("<html", ignoreCase = true)) {
+        return code
+    }
     val primaryHex = if (isDark) "#E07A5F" else "#D97757"
     val bgHex = if (isDark) "#1E1E1E" else "#F7F7F8"
     val textHex = if (isDark) "#ECECF1" else "#1A1A1A"
     val cardBgHex = if (isDark) "#2A2A2A" else "#FFFFFF"
     val borderHex = if (isDark) "#3A3A3A" else "#E5E5E5"
     return """
-        :root {
-            --primary: $primaryHex;
-            --bg: $bgHex;
-            --text: $textHex;
-            --card-bg: $cardBgHex;
-            --border: $borderHex;
-        }
-    """.trimIndent()
-}
-
-/**
- * A block page as a full document, with the chat's theme colours as CSS variables.
- *
- * A page the model wrote as a whole document (`<!DOCTYPE html>` / `<html>`) keeps its own layout: only a missing
- * viewport is added (a page without one is laid out at 980 px and shows a corner of itself in a narrow card), and
- * only a missing charset. Its CSS is never rewritten — an earlier version forced `* { margin: 0 }` and a centred
- * flex `body` on every page, which broke the layouts pages brought with them.
- *
- * A fragment is wrapped in a document that gives it the chat's colours and a readable default layout.
- */
-internal fun themedPage(code: String, isDark: Boolean): String {
-    val head = code.trimStart()
-    if (head.startsWith("<!DOCTYPE", ignoreCase = true) || head.startsWith("<html", ignoreCase = true)) {
-        return completeDocument(code)
-    }
-    return """
         <!DOCTYPE html>
         <html>
         <head>
             <meta charset="UTF-8">
-            $BLOCK_VIEWPORT
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes">
             <style>
-                ${blockThemeVars(isDark)}
-                html, body { margin: 0; padding: 0; }
+                :root {
+                    --primary: $primaryHex;
+                    --bg: $bgHex;
+                    --text: $textHex;
+                    --card-bg: $cardBgHex;
+                    --border: $borderHex;
+                }
+                * { box-sizing: border-box; margin: 0; padding: 0; }
                 body {
                     background-color: var(--bg);
                     color: var(--text);
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
                     padding: 12px;
-                    min-height: 100%;
-                    /* 100vh is the whole window on Android, keyboard included; dvh follows it. */
-                    min-height: 100dvh;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 100vh;
                 }
                 button, input, select, textarea {
                     font-family: inherit;
@@ -479,35 +460,6 @@ internal fun themedPage(code: String, isDark: Boolean): String {
         </body>
         </html>
     """.trimIndent()
-}
-
-/**
- * A document the page wrote, with the two tags it cannot work without added when they are missing: a viewport (else
- * WebView uses a 980 px layout viewport) and a charset (else a page with non-ASCII text can be read as Latin-1).
- * Nothing else is touched — no CSS is injected, so the page renders as written.
- */
-internal fun completeDocument(code: String): String {
-    val hasViewport = Regex("""<meta[^>]+name\s*=\s*["']?viewport""", RegexOption.IGNORE_CASE).containsMatchIn(code)
-    val hasCharset = Regex("""<meta[^>]+charset""", RegexOption.IGNORE_CASE).containsMatchIn(code)
-    val injected = buildString {
-        if (!hasCharset) append("<meta charset=\"UTF-8\">")
-        if (!hasViewport) append(BLOCK_VIEWPORT)
-    }
-    if (injected.isEmpty()) return code
-
-    // inside <head> when the page has one (before any <style>/<link>, so a page's own rules still win)
-    val headOpen = Regex("""<head[^>]*>""", RegexOption.IGNORE_CASE).find(code)
-    if (headOpen != null) {
-        val at = headOpen.range.last + 1
-        return code.substring(0, at) + injected + code.substring(at)
-    }
-    // no <head>: put them right after <html>, or at the very top when the page has no <html> either
-    val htmlOpen = Regex("""<html[^>]*>""", RegexOption.IGNORE_CASE).find(code)
-    if (htmlOpen != null) {
-        val at = htmlOpen.range.last + 1
-        return code.substring(0, at) + "<head>$injected</head>" + code.substring(at)
-    }
-    return injected + code
 }
 
 /** What a block's WebView serves and shows now: a kept view outlives the composition that made it. */
